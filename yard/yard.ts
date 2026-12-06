@@ -1,5 +1,6 @@
 namespace $ {
 	
+	const Actives = new WeakMap< $mol_rest_port, $mol_wire_set< string > >()
 	const Passives = new WeakMap< $mol_rest_port, Set< string > >()
 	
 	/** Glob synchronizer */
@@ -209,9 +210,10 @@ namespace $ {
 			}
 		}
 		
-		@ $mol_mem_key
 		port_lands_active( port: $mol_rest_port ) {
-			return new $mol_wire_set< string >()
+			let actives = Actives.get( port )
+			if( !actives ) Actives.set( port, actives = new $mol_wire_set )
+			return actives
 		}
 		
 		port_lands_passive( port: $mol_rest_port ) {
