@@ -12907,6 +12907,7 @@ var $;
 "use strict";
 var $;
 (function ($) {
+    const Actives = new WeakMap();
     const Passives = new WeakMap();
     /** Glob synchronizer */
     class $giper_baza_yard extends $mol_object {
@@ -13057,7 +13058,10 @@ var $;
             }
         }
         port_lands_active(port) {
-            return new $mol_wire_set();
+            let actives = Actives.get(port);
+            if (!actives)
+                Actives.set(port, actives = new $mol_wire_set);
+            return actives;
         }
         port_lands_passive(port) {
             let passives = Passives.get(port);
@@ -13251,9 +13255,6 @@ var $;
     __decorate([
         $mol_mem
     ], $giper_baza_yard.prototype, "masters", null);
-    __decorate([
-        $mol_mem_key
-    ], $giper_baza_yard.prototype, "port_lands_active", null);
     __decorate([
         $mol_mem
     ], $giper_baza_yard.prototype, "lands_alive", null);
