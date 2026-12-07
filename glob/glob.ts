@@ -7,7 +7,6 @@ namespace $ {
 		/** Glob synchronizer. */
 		@ $mol_mem
 		static yard() {
-			$mol_wire_solid()
 			return new this.$.$giper_baza_yard
 		}
 		
