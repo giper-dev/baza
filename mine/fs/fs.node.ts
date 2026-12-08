@@ -201,36 +201,69 @@ namespace $ {
 			
 		}
 		
+		diffs = [] as $giper_baza_mine_diff[]
+		saving = null as null | $mol_after_timeout
+		
 		@ $mol_action
 		override units_save( diff: $giper_baza_mine_diff ) {
 			
-			this.store_init()
-			
-			this.store().atomic( side => {
-				
-				for( const unit of diff.del ) {
-					if( unit instanceof $giper_baza_unit_sand && unit.big() ) {
-						side.free( unit, unit.byteLength + unit.size() )
-					} else {
-						side.free( unit )
-					}
-				}
-				
-				for( const unit of diff.ins ) {
-					if( unit instanceof $giper_baza_unit_sand && unit.big() ) side.save( unit, unit.ball() )
-					else side.save( unit )
-				}
-				
-			} )
+			this.diffs.push( diff )
 			
 			for( const unit of diff.ins ) {
 				this.units_persisted.add( unit )
 			}
 			
+			this.saving ??= new this.$.$mol_after_timeout( 100, ()=> {
+				try {
+					this.units_flush()
+				} catch( error ) {
+					$mol_fail_log( error )
+				}
+			} )
+			
+		}
+		
+		@ $mol_action
+		units_flush() {
+			
+			this.saving?.destructor()
+			this.saving = null
+			
+			const diffs = this.diffs.splice( 0 )
+			if( diffs.length ) this.units_write( diffs )
+			
+		}
+		
+		@ $mol_action
+		units_write( diffs: readonly $giper_baza_mine_diff[] ) {
+			
+			this.store_init()
+			
+			this.store().atomic( side => {
+				for( const diff of diffs ) {
+					
+					for( const unit of diff.del ) {
+						if( unit instanceof $giper_baza_unit_sand && unit.big() ) {
+							side.free( unit, unit.byteLength + unit.size() )
+						} else {
+							side.free( unit )
+						}
+					}
+					
+					for( const unit of diff.ins ) {
+						if( unit instanceof $giper_baza_unit_sand && unit.big() ) side.save( unit, unit.ball() )
+						else side.save( unit )
+					}
+					
+				}
+			} )
+			
 		}
 		
 		@ $mol_action
 		override units_load() {
+			
+			this.units_flush()
 			
 			this.store().pool( null )
 			
@@ -257,6 +290,7 @@ namespace $ {
 		}
 		
 		destructor() {
+			this.units_flush()
 			this.store().destructor()
 		}
 		
