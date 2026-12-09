@@ -5,8 +5,11 @@ namespace $ {
 	/**  Sign for hash list */
 	export class $giper_baza_unit_seal extends $giper_baza_unit_base {
 		
+		/** Hash (12) + Digest (32) */
+		static item_size = 44
+
 		static length( size: number ) {
-			return Math.ceil( ( 84 + size * 12 ) / 8 ) * 8
+			return Math.ceil( ( 84 + size * $giper_baza_unit_seal.item_size ) / 8 ) * 8
 		}
 
 		@ $mol_action
@@ -41,7 +44,25 @@ namespace $ {
 		}
 		
 		hash_item( index: number, next?: $giper_baza_link ) {
-			return this.id12( 20 + index * 12, next )
+			return this.id12( 20 + index * $giper_baza_unit_seal.item_size, next )
+		}
+
+		/** Full SHA-256 of Unit with same index. */
+		digest_item( index: number, next?: Uint8Array< ArrayBuffer > ) {
+			const buf = new Uint8Array( this.buffer, this.byteOffset + 32 + index * $giper_baza_unit_seal.item_size, 32 )
+			if( next ) buf.set( next )
+			return buf
+		}
+
+		digest_list( next: readonly Uint8Array< ArrayBuffer >[] ) {
+			for( let i = 0; i < next.length; ++i ) this.digest_item( i, next[i] )
+			return next
+		}
+
+		/** Full SHA-256 of Unit by its Hash. */
+		digest_of( hash: $giper_baza_link ) {
+			const index = this.hash_list().findIndex( item => item.str === hash.str )
+			return index < 0 ? null : this.digest_item( index )
 		}
 		
 		_hash_list!: readonly $giper_baza_link[]
@@ -71,9 +92,18 @@ namespace $ {
 			
 		}
 		
-		/** Hash for signing. */
+		/** Short id of Seal content. */
 		shot() {
 			return $giper_baza_link.hash_bin( new Uint8Array( this.buffer, this.byteOffset, this.byteLength - 64 ) )
+		}
+
+		/** Whole Seal content with Land mixin for signing. */
+		sens( mixin: Uint8Array< ArrayBuffer > ) {
+			const body = new Uint8Array( this.buffer, this.byteOffset, this.byteLength - 64 )
+			const sens = new Uint8Array( body.byteLength + mixin.byteLength )
+			sens.set( body )
+			sens.set( mixin, body.byteLength )
+			return sens
 		}
 		
 		@ $mol_mem

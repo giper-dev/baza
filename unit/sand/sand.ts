@@ -23,7 +23,7 @@ namespace $ {
 		
 		static length( size: number ) {
 			if( size > 2**16 ) throw new Error( `Size too large (${ size })` )
-			return size > $giper_baza_unit_sand.size_equator ? 52 : Math.ceil( ( 38 + size ) / 8 ) * 8
+			return size > $giper_baza_unit_sand.size_equator ? 72 : Math.ceil( ( 38 + size ) / 8 ) * 8
 		}
 		
 		static length_ball( size: number ) {
@@ -91,11 +91,12 @@ namespace $ {
 			return `sand:${ this.head().str || '__root__' }/${ this.lord() }/${ this.self().str || '__meta__' }`
 		}
 		
-		_shot!: $giper_baza_link
-		shot( next?: $giper_baza_link ) {
+		/** Full SHA-256 of Ball. */
+		shot( next?: Uint8Array< ArrayBuffer > ) {
 			if( !this.big() ) throw new Error( 'Access to Shot of small Sand is unavailable' )
-			if( next ) return this._shot = this.id12( 40, next )
-			else return this._shot = this._shot ?? this.id12( 40 )
+			const buf = new Uint8Array( this.buffer, this.byteOffset + 40, 32 )
+			if( next ) buf.set( next )
+			return buf
 		}
 		
 		_data!: Uint8Array< ArrayBuffer >
@@ -121,10 +122,9 @@ namespace $ {
 			} else {
 				
 				if( this.big() ) {
-					
-					this.shot( $giper_baza_link.hash_bin( next ) )
+
 					return this._ball = next
-					
+
 				} else {
 					
 					return this._ball = this.data( next )
