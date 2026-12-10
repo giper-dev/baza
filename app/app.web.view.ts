@@ -7,5 +7,9 @@ namespace $.$$ {
 			return []
 		}
 		
+		info_page( next?: string ) {
+			return this.$.$mol_state_arg.value( 'page', next ) ?? super.info_page()
+		}
+		
 	}
 }
