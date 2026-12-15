@@ -132,6 +132,8 @@
     "$mol_mem_cached",
     "$mol_compare_array",
     "$mol_file_transaction",
+    "$node_modules_mol",
+    "$node_modules",
     "$mol_file_extensions",
     "$giper_baza_yard",
     "$mol_wire_set",

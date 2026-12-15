@@ -34,6 +34,8 @@
 	pack icon git \https://github.com/nin-jin/mol_icon.git
 \/mol/view
 	include \/mol/view/tree/test
+\/mol/file
+	include \mol/file/test
 \/giper/baza/glob
 	deploy \giper/baza/glob/glob.baza
 \/hyoo
