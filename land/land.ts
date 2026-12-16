@@ -588,17 +588,51 @@ namespace $ {
 				if( this.$.$giper_baza_unit_trusted_check( unit ) ) continue
 				
 				const mixin = unit.wide() ? mixin_lord : mixin_area
-				const sens = unit.shot().mix( mixin )
-				
+				const sens = unit.sens( mixin )
+
 				const checked = $mol_wire_sync( lord_pass.auditor() ).verify( sens, unit.sign() )
 				if( !checked ) return $mol_fail( new Error( `Wrong Sign` ) )
-				
+
 			}
-			
+
 			for( const unit of units ) {
 				if( unit instanceof $giper_baza_unit_seal ) {
 					$giper_baza_unit_trusted_grant( unit )
 				}
+			}
+
+			const sealed = units.filter( unit => !( unit instanceof $giper_baza_auth_pass )
+				&& !( unit instanceof $giper_baza_unit_seal )
+				&& !this.$.$giper_baza_unit_trusted_check( unit )
+			) as ( $giper_baza_unit_gift | $giper_baza_unit_sand )[]
+
+			const balled = sealed.filter( unit => unit instanceof $giper_baza_unit_sand && unit.big() && unit._ball ) as $giper_baza_unit_sand[]
+
+			const bins = [
+				... sealed.map( unit => unit.asArray() ),
+				... balled.map( sand => sand._ball ),
+			]
+
+			const digests = bins.length ? $mol_wire_sync( this.$ ).$giper_baza_unit_digest_all( bins ) : []
+
+			const unit_digest = new Map( sealed.map( ( unit, i )=> [ unit, digests[ i ] ] ) )
+			const ball_digest = new Map( balled.map( ( sand, i )=> [ sand, digests[ sealed.length + i ] ] ) )
+
+			const digest_check = ( seal: $giper_baza_unit_seal, unit: $giper_baza_unit_gift | $giper_baza_unit_sand )=> {
+
+				const expected = seal.digest_of( unit.hash() )
+				const actual = unit_digest.get( unit )
+				if( !expected || !actual || !$mol_compare_array( expected, actual ) ) {
+					return $mol_fail( new Error( `Wrong Digest`, { cause: unit } ) )
+				}
+
+				if( !( unit instanceof $giper_baza_unit_sand ) || !unit.big() ) return
+
+				const ball = ball_digest.get( unit )
+				if( !ball || !$mol_compare_array( unit.shot(), ball ) ) {
+					return $mol_fail( new Error( `Wrong Ball`, { cause: unit } ) )
+				}
+
 			}
 			
 			for( const unit of units ) {
@@ -641,6 +675,7 @@ namespace $ {
 						if( !this.$.$giper_baza_unit_trusted_check( gift ) ) {
 							const seal = this.unit_seal( gift )
 							if( !seal ) return this.$.$mol_fail( new Error( `No Seal for Gift`, { cause: gift } ) )
+							digest_check( seal, gift )
 						}
 						
 						if( gift.mate().str ) {
@@ -664,6 +699,7 @@ namespace $ {
 						if( !this.$.$giper_baza_unit_trusted_check( sand ) ) {
 							const seal = this.unit_seal( sand )
 							if( !seal ) return this.$.$mol_fail( new Error( `No Seal for Sand`, { cause: sand } ) )
+							digest_check( seal, sand )
 						}
 						
 						this.sand_add( sand )
@@ -1280,14 +1316,14 @@ namespace $ {
 			
 			await Promise.resolve() // prevent deps
 			
-			const lands = new Map< $giper_baza_land, $giper_baza_link[] >()
+			const lands = new Map< $giper_baza_land, $giper_baza_unit_base[] >()
 			for( const unit of units ) {
-				
+
 				if( !unit._land ) continue
 				let us = lands.get( unit._land! )
-				if( us ) us.push( unit.hash() )
-				else lands.set( unit._land!, [ unit.hash() ] )
-				
+				if( us ) us.push( unit )
+				else lands.set( unit._land!, [ unit ] )
+
 			}
 			
 			const me = this.auth().pass().lord().str
@@ -1300,30 +1336,33 @@ namespace $ {
 				let us = lands.get( this )
 				if( !us ) lands.set( seal._land, us = [] )
 				
-				const hashes = seal.alive_list()
-				us.push( ... hashes )
-				
+				for( const hash of seal.alive_list() ) {
+					const unit = this._unit_hash.get( hash.str )
+					if( unit ) us.push( unit )
+				}
+
 				// this.seal_del( seal )
 			}
-			
-			const threads = [ ... lands.entries() ].flatMap( ([ land, hashes ])=> {
-				
+
+			const threads = [ ... lands.entries() ].flatMap( ([ land, units ])=> {
+
 				const auth = land.auth()
 				const rate = $giper_baza_rank_rate_of( land.pass_rank( auth.pass() ) )
 				const wide = ! land.link().area().str
-				
-				return $mol_array_chunks( hashes, $giper_baza_unit_seal_limit ).map( async( hashes )=> {
-				
-					const seal = $giper_baza_unit_seal.make( hashes.length, wide )
-					
+
+				return $mol_array_chunks( units, $giper_baza_unit_seal_limit ).map( async( units )=> {
+
+					const seal = $giper_baza_unit_seal.make( units.length, wide )
+
 					seal.lord( auth.pass().lord() )
-					seal.hash_list( hashes )
+					seal.hash_list( units.map( unit => unit.hash() ) )
+					seal.digest_list( await $giper_baza_unit_digest_all( units.map( unit => unit.asArray() ) ) )
 					seal._land = this
-					
+
 					do {
-						
+
 						seal.time_tick( this.tick().time_tick )
-						const sens = seal.shot().mix( this.link() )
+						const sens = seal.sens( this.link().toBin() )
 						
 						const sign = await auth.signer().sign( sens )
 						seal.sign( sign )
@@ -1364,7 +1403,8 @@ namespace $ {
 					bin = await secret.encrypt( bin!, salt )
 				}
 			}
-			
+
+			if( sand.big() ) sand.shot( await $giper_baza_unit_digest( bin! ) )
 			sand.ball( bin! )
 			
 			if( sand._alive ) this._unit_hash.set( sand.hash().str, sand )

@@ -113,7 +113,7 @@ namespace $ {
 					Indexes: {}
 				}
 				
-			}>( '$giper_baza_mine',
+			}>( '$giper_baza_mine2',
 				mig => mig.store_make( 'Unit' ),
 				mig => mig.store_make( 'Ball' ),
 			)

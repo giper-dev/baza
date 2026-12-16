@@ -29,6 +29,16 @@ namespace $ {
 		return $giper_baza_unit_trusted.has( unit )
 	}
 	
+	/** Full SHA-256 digest for integrity (32 bytes). */
+	export async function $giper_baza_unit_digest( bin: ArrayBufferView< ArrayBuffer > ) {
+		return new Uint8Array( await $mol_crypto_native.subtle.digest( 'SHA-256', bin ).catch( $mol_crypto_restack ) )
+	}
+
+	/** Full SHA-256 digests for many binaries at once. */
+	export function $giper_baza_unit_digest_all( bins: readonly ArrayBufferView< ArrayBuffer >[] ) {
+		return Promise.all( bins.map( bin => $giper_baza_unit_digest( bin ) ) )
+	}
+
 	export type $giper_baza_unit = $giper_baza_unit_base | $giper_baza_auth_pass
 	
 	/** Order units: lord / seal / gift / sand */

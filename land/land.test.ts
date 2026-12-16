@@ -89,6 +89,69 @@ namespace $ {
 			
 		},
 		
+		async 'Sealed units pass through Pack'( $ ) {
+
+			const auth1 = $.$giper_baza_auth.grab()
+			const auth2 = $.$giper_baza_auth.grab()
+			
+			const land1 = $giper_baza_land.make({ $, auth: ()=> auth1 })
+			const land2 = $giper_baza_land.make({ $, link: ()=> land1.link(), auth: ()=> auth2 })
+
+			land1.post( $giper_baza_link.hole, $giper_baza_link.hole, new $giper_baza_link( 'AA111111' ), new Uint8Array([ 1 ]) )
+			land1.post( $giper_baza_link.hole, $giper_baza_link.hole, new $giper_baza_link( 'AA222222' ), new Uint8Array( 100 ).fill( 7 ) )
+
+			const units = await $mol_wire_async( land1 ).diff_units()
+			const parts = $giper_baza_pack.make([[ land1.link().str, new $giper_baza_pack_part( units ) ]]).parts()
+
+			await $mol_wire_async( land2 ).diff_apply( parts[0][1].units )
+			$mol_assert_equal( ( await $mol_wire_async( land2 ).diff_units() ).length, units.length )
+
+		},
+
+		async 'Unit with colliding Hash is rejected'( $ ) {
+
+			const auth1 = $.$giper_baza_auth.grab()
+			const auth2 = $.$giper_baza_auth.grab()
+			
+			const land1 = $giper_baza_land.make({ $, auth: ()=> auth1 })
+			const land2 = $giper_baza_land.make({ $, link: ()=> land1.link(), auth: ()=> auth2 })
+
+			land1.post( $giper_baza_link.hole, $giper_baza_link.hole, new $giper_baza_link( 'AA111111' ), new Uint8Array([ 1 ]) )
+
+			const units = await $mol_wire_async( land1 ).diff_units()
+			const parts = $giper_baza_pack.make([[ land1.link().str, new $giper_baza_pack_part( units ) ]]).parts()
+
+			const sand = parts[0][1].units.find( unit => unit instanceof $giper_baza_unit_sand ) as $giper_baza_unit_sand
+			const hash = sand.hash()
+			sand.uint8( 38, 2 )
+			sand._hash = hash
+
+			const error = await $mol_wire_async( land2 ).diff_apply( parts[0][1].units ).catch( error => error as Error )
+			$mol_assert_equal( ( error as Error )?.message, 'Wrong Digest' )
+
+		},
+
+		async 'Tampered Ball is rejected'( $ ) {
+
+			const auth1 = $.$giper_baza_auth.grab()
+			const auth2 = $.$giper_baza_auth.grab()
+			
+			const land1 = $giper_baza_land.make({ $, auth: ()=> auth1 })
+			const land2 = $giper_baza_land.make({ $, link: ()=> land1.link(), auth: ()=> auth2 })
+
+			land1.post( $giper_baza_link.hole, $giper_baza_link.hole, new $giper_baza_link( 'AA111111' ), new Uint8Array( 100 ).fill( 7 ) )
+
+			const units = await $mol_wire_async( land1 ).diff_units()
+			const parts = $giper_baza_pack.make([[ land1.link().str, new $giper_baza_pack_part( units ) ]]).parts()
+
+			const sand = parts[0][1].units.find( unit => unit instanceof $giper_baza_unit_sand && unit.big() ) as $giper_baza_unit_sand
+			sand._ball[ 0 ] ^= 1
+
+			const error = await $mol_wire_async( land2 ).diff_apply( parts[0][1].units ).catch( error => error as Error )
+			$mol_assert_equal( ( error as Error )?.message, 'Wrong Ball' )
+
+		},
+
 		async 'Land encryption'( $ ) {
 			
 			const land = $mol_wire_async( $giper_baza_land.make({ $ }) )
