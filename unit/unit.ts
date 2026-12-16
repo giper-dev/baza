@@ -210,7 +210,7 @@ namespace $ {
 		
 		_hash = null as null | $giper_baza_link
 		hash( refresh?: null ) {
-			if( this._hash && !refresh ) return this._hash
+			if( this._hash && refresh === undefined ) return this._hash
 			return this._hash = $giper_baza_link.hash_bin( this.asArray() )
 		}
 		
