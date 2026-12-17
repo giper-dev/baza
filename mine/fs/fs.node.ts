@@ -19,7 +19,7 @@ namespace $ {
 			if( offset === undefined ) {
 				
 				offset = this.yym.offsets().get( data[0].buffer )
-				if( offset ) return offset
+				if( offset === undefined ) return offset
 				
 				let size = data.reduce( ( sum, buf )=> sum + buf.byteLength, 0 )
 				size = Math.ceil( size / 8 ) * 8
@@ -48,7 +48,7 @@ namespace $ {
 			if( offset === undefined ) {
 				
 				offset = this.yym.offsets().get( data.buffer )
-				if( !offset ) {
+				if( offset === undefined ) {
 					return $mol_fail( new Error( 'Try to free non saved', { cause: { data, size } }, ))
 				}
 				
@@ -58,10 +58,18 @@ namespace $ {
 				
 			}
 			
-			this.transaction.write({
-				buffer: new Uint8Array( size ),
-				position: offset,
-			})
+			if( offset + size === this.transaction.stat().size ) {
+				
+				this.transaction.truncate( offset )
+				
+			} else {
+				
+				this.transaction.write({
+					buffer: new Uint8Array( size ),
+					position: offset,
+				})
+				
+			}
 			
 		}
 		
@@ -208,7 +216,13 @@ namespace $ {
 			
 			this.store().atomic( side => {
 				
-				for( const unit of diff.del ) {
+				// free from end to start of file for its auto truncates
+				const offsets = this.store().offsets()
+				const reaping = diff.del.toSorted(
+					( a, b )=> ( offsets.get( b.buffer ) ?? 0 ) - ( offsets.get( a.buffer ) ?? 0 )
+				)
+				
+				for( const unit of reaping ) {
 					if( unit instanceof $giper_baza_unit_sand && unit.big() ) {
 						side.free( unit, unit.byteLength + unit.size() )
 					} else {
