@@ -3016,7 +3016,7 @@ declare namespace $ {
         offsets_del: WeakMap<ArrayBuffer, number>;
         offsets_ins: WeakMap<ArrayBuffer, number>;
         /** Stores data and returns offset in file. */
-        save(...data: [ArrayBufferView<ArrayBuffer>, ...ArrayBufferView<ArrayBuffer>[]]): number | undefined;
+        save(...data: [ArrayBufferView<ArrayBuffer>, ...ArrayBufferView<ArrayBuffer>[]]): number;
         /** Marks slice of file as free. */
         free(data: ArrayBufferView<ArrayBuffer>, size?: number): undefined;
     }
