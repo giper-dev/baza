@@ -19,7 +19,7 @@ namespace $ {
 			if( offset === undefined ) {
 				
 				offset = this.yym.offsets().get( data[0].buffer )
-				if( offset === undefined ) return offset
+				if( offset !== undefined ) return offset
 				
 				let size = data.reduce( ( sum, buf )=> sum + buf.byteLength, 0 )
 				size = Math.ceil( size / 8 ) * 8
