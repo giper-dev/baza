@@ -568,6 +568,7 @@ namespace $ {
 			if( !skip_load ) this.loading()
 			
 			units = $mol_wire_sync( this.$ ).$giper_baza_unit_sort( units )
+			const skipped = new Set< $giper_baza_unit >()
 			
 			const passes = new Map< string/*Lord*/, $giper_baza_auth_pass >()
 			
@@ -583,7 +584,17 @@ namespace $ {
 			for( const unit of units ) if( unit instanceof $giper_baza_unit_seal ) {
 				
 				const lord_pass = this.lord_pass( unit.lord() ) ?? passes.get( unit.lord().str )
-				if( !lord_pass ) return this.$.$mol_fail( new Error( `No Pass for Lord`, { cause: unit.lord() } ) )
+				if( !lord_pass ) {
+					this.$.$mol_log3_warn({
+						message: 'No Pass for Lord',
+						hint: 'Relax. Unit is skipped.',
+						place: `${this}.diff_apply()`,
+						lord: unit.lord(),
+						unit,
+					})
+					skipped.add( unit )
+					continue
+				}
 				
 				if( this.$.$giper_baza_unit_trusted_check( unit ) ) continue
 				
@@ -591,12 +602,21 @@ namespace $ {
 				const sens = unit.shot().mix( mixin )
 				
 				const checked = $mol_wire_sync( lord_pass.auditor() ).verify( sens, unit.sign() )
-				if( !checked ) return $mol_fail( new Error( `Wrong Sign` ) )
+				if( !checked ) {
+					this.$.$mol_log3_warn({
+						message: 'Wrong Sign',
+						hint: 'Relax. Unit is skipped.',
+						place: `${this}.diff_apply()`,
+						unit,
+					})
+					skipped.add( unit )
+				}
 				
 			}
 			
 			for( const unit of units ) {
 				if( unit instanceof $giper_baza_unit_seal ) {
+					if( skipped.has( unit ) ) continue
 					$giper_baza_unit_trusted_grant( unit )
 				}
 			}
@@ -604,6 +624,7 @@ namespace $ {
 			for( const unit of units ) {
 				
 				if( unit instanceof $giper_baza_auth_pass ) continue
+				if( skipped.has( unit ) ) continue
 				
 				if( this.lord_tier( unit.lord() ) < unit.tier_min() ) {
 					this.$.$mol_log3_warn({
@@ -613,11 +634,22 @@ namespace $ {
 						hint: 'Relax. Unit is skipped.',
 						place: `${this}.diff_apply()`,
 					})
+					skipped.add( unit )
 					continue
 				}
 				
 				const lord_pass = this.lord_pass( unit.lord() ) ?? passes.get( unit.lord().str )
-				if( !lord_pass ) return this.$.$mol_fail( new Error( `No Pass for Lord`, { cause: unit.lord() } ) )
+				if( !lord_pass ) {
+					this.$.$mol_log3_warn({
+						message: 'No Pass for Lord',
+						hint: 'Relax. Unit is skipped.',
+						place: `${this}.diff_apply()`,
+						lord: unit.lord(),
+						unit,
+					})
+					skipped.add( unit )
+					continue
+				}
 				
 				switch( unit.kind() ) {
 					
@@ -626,7 +658,16 @@ namespace $ {
 						const seal = unit as $giper_baza_unit_seal
 						
 						if( this.lord_rate( unit.lord() ) < seal.rate_min() ) {
-							return this.$.$mol_fail( new Error( 'Too low Rate' ) )
+							this.$.$mol_log3_warn({
+								message: 'Too low Rate',
+								hint: 'Relax. Unit is skipped.',
+								place: `${this}.diff_apply()`,
+								rate_min: seal.rate_min(),
+								rate_actual: this.lord_rate( unit.lord() ),
+								unit,
+							})
+							skipped.add( unit )
+							break
 						}
 				
 						this.seal_add( seal )
@@ -640,13 +681,33 @@ namespace $ {
 						
 						if( !this.$.$giper_baza_unit_trusted_check( gift ) ) {
 							const seal = this.unit_seal( gift )
-							if( !seal ) return this.$.$mol_fail( new Error( `No Seal for Gift`, { cause: gift } ) )
+							if( !seal ) {
+								this.$.$mol_log3_warn({
+									message: 'No Seal for Gift',
+									hint: 'Relax. Unit is skipped.',
+									place: `${this}.diff_apply()`,
+									cause: gift,
+									unit,
+								})
+								skipped.add( unit )
+								break
+							}
 						}
 						
 						if( gift.mate().str ) {
 							
 							const mate_pass = this.lord_pass( gift.mate() ) ?? passes.get( gift.mate().str )
-							if( !mate_pass ) return this.$.$mol_fail( new Error( `No Pass for Mate`, { cause: gift } ) )
+							if( !mate_pass ) {
+								this.$.$mol_log3_warn({
+									message: 'No Pass for Mate',
+									hint: 'Relax. Unit is skipped.',
+									place: `${this}.diff_apply()`,
+									cause: gift,
+									unit,
+								})
+								skipped.add( unit )
+								break
+							}
 							
 							this.pass_add( mate_pass )
 							
@@ -663,7 +724,17 @@ namespace $ {
 						
 						if( !this.$.$giper_baza_unit_trusted_check( sand ) ) {
 							const seal = this.unit_seal( sand )
-							if( !seal ) return this.$.$mol_fail( new Error( `No Seal for Sand`, { cause: sand } ) )
+							if( !seal ) {
+								this.$.$mol_log3_warn({
+									message: 'No Seal for Sand',
+									hint: 'Relax. Unit is skipped.',
+									place: `${this}.diff_apply()`,
+									cause: sand,
+									unit,
+								})
+								skipped.add( unit )
+								break
+							}
 						}
 						
 						this.sand_add( sand )
@@ -672,12 +743,19 @@ namespace $ {
 					}
 					
 					default: {
-						return this.$.$mol_fail( new Error( `Unsupported Kind` ) )
+						this.$.$mol_log3_warn({
+							message: 'Unsupported Kind',
+							hint: 'Relax. Unit is skipped.',
+							place: `${this}.diff_apply()`,
+							unit,
+						})
+						skipped.add( unit )
+						continue
 					}
 					
 				}
-				
-				this.pass_add( lord_pass )
+
+				if( !skipped.has( unit ) ) this.pass_add( lord_pass )
 				
 			}
 			
