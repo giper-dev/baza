@@ -8,6 +8,7 @@ namespace $ {
 		}
 		
 		transaction!: $mol_file_transaction
+		freed = false
 		offsets_del = new WeakMap< ArrayBuffer, number >
 		offsets_ins = new WeakMap< ArrayBuffer, number >
 		
@@ -54,22 +55,15 @@ namespace $ {
 				
 				this.offsets_del.set( data.buffer, offset )
 				this.yym.pool().release( offset, size )
+				this.freed = true
 				this.yym.offsets().delete( data.buffer )
 				
 			}
 			
-			if( offset + size === this.transaction.stat().size ) {
-				
-				this.transaction.truncate( offset )
-				
-			} else {
-				
-				this.transaction.write({
-					buffer: new Uint8Array( size ),
-					position: offset,
-				})
-				
-			}
+			this.transaction.write({
+				buffer: new Uint8Array( size ),
+				position: offset,
+			})
 			
 		}
 		
@@ -118,6 +112,8 @@ namespace $ {
 			if( version( this.sides[0] ) < version( this.sides[1] ) ) this.sides.reverse()
 		}
 		
+		private check_tail = false
+
 		/** Load whole data. */
 		load() {
 			this.load_init()
@@ -126,6 +122,7 @@ namespace $ {
 				const data = tx.read()
 				tx.destructor()
 				this.pool().acquire( Math.ceil( data.byteLength / 8 ) * 8 )
+				this.check_tail = true
 				return data
 			} catch( error: any ) {
 				if( error.code === 'ENOENT' ) return new Uint8Array()
@@ -139,15 +136,24 @@ namespace $ {
 			this.save_init()
 			
 			const act = new $giper_baza_mine_fs_yym_act( this )
-			const tx1 = act.transaction = this.sides[1].open( 'create', 'write_only' )
-			task( act )
-			tx1.flush()
-			tx1.destructor()
-			
+			let tail: number | null = null
+			const write = ( first: boolean )=> {
+				const tx = act.transaction = this.sides[1].open( 'create', 'write_only' )
+				try {
+					task( act )
+					// Only the first pass changes the shared pool.
+					if( first && ( act.freed || this.check_tail ) ) tail = this.pool().free_tail()
+					if( tail !== null && tail >= 24 && tail < tx.stat().size ) tx.truncate( tail )
+					if( first ) tx.flush()
+				} finally {
+					tx.destructor()
+				}
+			}
+
+			write( true )
 			this.sides.reverse()
-			const tx2 = act.transaction = this.sides[1].open( 'create', 'write_only' )
-			task( act )
-			tx2.destructor()
+			write( false )
+			this.check_tail = false
 			
 		}
 		
@@ -214,15 +220,16 @@ namespace $ {
 			
 			this.store_init()
 			
+			// Keep signatures and other small units ahead of large payloads in this batch.
+			const small: $giper_baza_unit[] = []
+			const large: $giper_baza_unit_sand[] = []
+			for( const unit of diff.ins ) {
+				if( unit instanceof $giper_baza_unit_sand && unit.big() ) large.push( unit )
+				else small.push( unit )
+			}
+
 			this.store().atomic( side => {
-				
-				// free from end to start of file for its auto truncates
-				const offsets = this.store().offsets()
-				const reaping = diff.del.toSorted(
-					( a, b )=> ( offsets.get( b.buffer ) ?? 0 ) - ( offsets.get( a.buffer ) ?? 0 )
-				)
-				
-				for( const unit of reaping ) {
+				for( const unit of diff.del ) {
 					if( unit instanceof $giper_baza_unit_sand && unit.big() ) {
 						side.free( unit, unit.byteLength + unit.size() )
 					} else {
@@ -230,10 +237,8 @@ namespace $ {
 					}
 				}
 				
-				for( const unit of diff.ins ) {
-					if( unit instanceof $giper_baza_unit_sand && unit.big() ) side.save( unit, unit.ball() )
-					else side.save( unit )
-				}
+				for( const unit of small ) side.save( unit )
+				for( const unit of large ) side.save( unit, unit.ball() )
 				
 			} )
 			
