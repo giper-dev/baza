@@ -1,7 +1,12 @@
 namespace $ {
 	
-	export class $giper_baza_stat_series extends $giper_baza_atom.of( $mol_schema_list( $mol_schema_float ) ) {
-		
+	export class $giper_baza_stat_series extends $mol_object {
+
+		@ $mol_mem
+		val( next?: readonly number[] ): readonly number[] | null {
+			return next ?? null
+		}
+
 		@ $mol_action
 		tick( key: number, val: number, count: number ) {
 			let vals = this.values().slice()
@@ -14,6 +19,7 @@ namespace $ {
 		}
 		
 		_initial!: number
+		
 		@ $mol_action
 		initial() {
 			return this._initial

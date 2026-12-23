@@ -16,46 +16,46 @@ $giper_baza_app_stat_page $mol_page
 			<= Cpu $giper_baza_app_stat_chart metrics /
 				<= Cpu_user $mol_plot_line
 					title \CPU User (%)
-					series_y <= cpu_user /
+					series_y <= series*Cpu_user /
 				<= Cpu_system $mol_plot_line
 					title \CPU System (%)
-					series_y <= cpu_system /
+					series_y <= series*Cpu_system /
 			<= Mem $giper_baza_app_stat_chart metrics /
 				<= Mem_free $mol_plot_line
 					title \Mem Free (MB)
-					series_y <= mem_free /
+					series_y <= series*Mem_free /
 				<= Mem_used $mol_plot_line
 					title \Mem Used (MB)
-					series_y <= mem_used /
+					series_y <= series*Mem_used /
 			<= Fs_usage $giper_baza_app_stat_chart metrics /
 				<= Fs_free $mol_plot_line
 					title \FS Free (MB)
-					series_y <= fs_free /
+					series_y <= series*Fs_free /
 				<= Fs_used $mol_plot_line
 					title \FS Used (MB)
-					series_y <= fs_used /
+					series_y <= series*Fs_used /
 			<= Fs_acting $giper_baza_app_stat_chart metrics /
 				<= Fs_reads $mol_plot_line
 					title \FS Reads / sec
-					series_y <= fs_reads /
+					series_y <= series*Fs_reads /
 				<= Fs_writes $mol_plot_line
 					title \FS Writes / sec
-					series_y <= fs_writes /
+					series_y <= series*Fs_writes /
 			<= Ports $giper_baza_app_stat_chart metrics /
 				<= Port_slaves $mol_plot_line
 					title \Slave Ports
-					series_y <= port_slaves /
+					series_y <= series*Port_slaves /
 				<= Port_masters $mol_plot_line
 					title \Master Ports
-					series_y <= port_masters /
+					series_y <= series*Port_masters /
 			<= Land_count $giper_baza_app_stat_chart metrics /
 				<= Land_alive $mol_plot_line
 					title \Alive Lands
-					series_y <= land_alive /
+					series_y <= series*Land_alive /
 				<= Land_ghost $mol_plot_line
 					title \Ghost Lands
-					series_y <= land_ghost /
+					series_y <= series*Land_ghost /
 			<= Error_count $giper_baza_app_stat_chart metrics /
 				<= Errors $mol_plot_line
 					title \Errors
-					series_y <= errors /
+					series_y <= series*Errors /

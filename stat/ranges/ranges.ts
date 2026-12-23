@@ -1,14 +1,25 @@
 namespace $ {
 
-	export class $giper_baza_stat_ranges extends $giper_baza_dict.with({
-		Seconds: $giper_baza_stat_series,
-		Minutes: $giper_baza_stat_series,
-		Hours: $giper_baza_stat_series,
-		Days: $giper_baza_stat_series,
-		Months: $giper_baza_stat_series,
-		// Years: $giper_baza_stat_series,
-	}) {
-		
+	export class $giper_baza_stat_ranges extends $mol_object {
+
+		static levels = [
+			[ 'Months', 12, 60 * 60 * 24 * 31, ( now: $mol_time_moment )=> now.month! ],
+			[ 'Days', 31, 60 * 60 * 24, ( now: $mol_time_moment )=> now.day! ],
+			[ 'Hours', 24, 60 * 60, ( now: $mol_time_moment )=> now.hour! ],
+			[ 'Minutes', 60, 60, ( now: $mol_time_moment )=> now.minute! ],
+			[ 'Seconds', 60, 1, ( now: $mol_time_moment )=> Math.floor( now.second! ) ],
+		] as const
+
+		@ $mol_mem_key
+		series_val( key: string, next?: readonly number[] ): readonly number[] | null {
+			return next ?? null
+		}
+
+		@ $mol_mem_key
+		Series( key: string ) {
+			return $giper_baza_stat_series.make({ val: next => this.series_val( key, next ) })
+		}
+
 		_last_instant = 0
 		tick_instant( val: number ) {
 			this.tick_integral( this._last_instant += val )
@@ -16,15 +27,12 @@ namespace $ {
 		
 		tick_integral( val: number ) {
 			
-			let now = new $mol_time_moment
-			
-			this.Seconds( null )!.tick( Math.floor( now.second! ), val, 60 )
-			this.Minutes( null )!.tick( now.minute!, val, 60 )
-			this.Hours( null )!.tick( now.hour!, val, 24 )
-			this.Days( null )!.tick( now.day!, val, 31 )
-			this.Months( null )!.tick( now.month!, val, 12 )
-			// this.Years( null )!.tick( now.year!, val )
-			
+			const now = new $mol_time_moment
+
+			for( const [ key, count, , slot ] of $giper_baza_stat_ranges.levels ) {
+				this.Series( key ).tick( slot( now ), val, count )
+			}
+
 		}
 		
 		@ $mol_mem
@@ -64,13 +72,9 @@ namespace $ {
 				return series
 			}
 			
-			const months = pick( this.Days(), 12, 60 * 60 * 24 * 31 )
-			const days = pick( this.Days(), 31, 60 * 60 * 24 )
-			const hours = pick( this.Hours(), 24, 60 * 60 )
-			const minutes = pick( this.Minutes(), 60, 60 )
-			const seconds = pick( this.Seconds(), 60, 1 )
-			
-			return [ ... months, ... days, ... hours, ... minutes, ... seconds ].reverse()
+			return $giper_baza_stat_ranges.levels.flatMap(
+				( [ key, count, range ] )=> pick( this.Series( key ), count, range )
+			).reverse()
 		}
 
 	}
