@@ -6,26 +6,32 @@ namespace $ {
 		
 		Masters: $giper_baza_atom.of( $mol_schema_list( $mol_schema_string ) ),
 		Slaves: $giper_baza_atom.of( $mol_schema_list( $mol_schema_string ) ),
-
+		
 		Ranges: $giper_baza_atom.of( $mol_schema_dict([ $mol_schema_string, $mol_schema_list( $mol_schema_float ) ]) ),
-
+		
 	}) {
 
 		@ $mol_mem
 		ranges( next?: Record< string, readonly number[] > ) {
 			return this.Ranges( next && null )?.val( next ) ?? {}
 		}
-
+		
+		@ $mol_mem
+		ranges_draft( next?: Record< string, readonly number[] > ) {
+			return next ?? this.ranges()
+		}
+		
 		@ $mol_mem_key
 		range( name: string ) {
 			return $giper_baza_stat_ranges.make({
 				series_val: ( key: string, next?: readonly number[] )=> {
-					if( next ) this.ranges({ ... this.ranges(), [ `${ name }_${ key }` ]: next })
-					return this.ranges()[ `${ name }_${ key }` ] ?? null
+					const id = `${ name }_${ key }`
+					if( next ) this.ranges_draft({ ... this.ranges_draft(), [ id ]: next })
+					return this.ranges_draft()[ id ] ?? null
 				},
 			})
 		}
-
+		
 		@ $mol_mem
 		freshness() {
 			
@@ -89,14 +95,13 @@ namespace $ {
 			const res = process.resourceUsage()
 			const lands_alive = yard.lands_alive()
 			const lands_persist = lands_alive.filter( land => land.persisted() )
-
+			
 			const integrals = {
 				Cpu_user: Math.ceil( res.userCPUTime / 1e4 ), // %
 				Cpu_system: Math.ceil( res.systemCPUTime / 1e4 ), // %
 				Fs_reads: res.fsRead,
 				Fs_writes: res.fsWrite,
 			}
-
 			const instants = {
 				Mem_used: Math.ceil( ( res.maxRSS - res.sharedMemorySize ) / 1024 ), // MB
 				Mem_free: Math.floor( $node.os.freemem() / 1024 / 1024 ), // MB
@@ -108,10 +113,12 @@ namespace $ {
 				Land_ghost: lands_alive.length - lands_persist.length,
 				Errors: 0,
 			}
-
+			
 			for( const [ name, val ] of Object.entries( integrals ) ) this.range( name ).tick_integral( val )
 			for( const [ name, val ] of Object.entries( instants ) ) this.range( name ).tick_instant( val )
-
+			
+			this.ranges( this.ranges_draft() )
+			
 		}
 		
 	}

@@ -1,12 +1,12 @@
 namespace $ {
 	
 	export class $giper_baza_stat_series extends $mol_object {
-
+		
 		@ $mol_mem
 		val( next?: readonly number[] ): readonly number[] | null {
 			return next ?? null
 		}
-
+		
 		@ $mol_action
 		tick( key: number, val: number, count: number ) {
 			let vals = this.values().slice()

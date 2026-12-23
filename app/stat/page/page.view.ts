@@ -33,7 +33,7 @@ namespace $.$$ {
 			}
 			
 		}
-
+		
 		@ $mol_mem_key
 		series( name: string ) {
 			return this.stat()?.range( name ).series() ?? []

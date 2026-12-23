@@ -1,7 +1,7 @@
 namespace $ {
 
 	export class $giper_baza_stat_ranges extends $mol_object {
-
+		
 		static levels = [
 			[ 'Months', 12, 60 * 60 * 24 * 31, ( now: $mol_time_moment )=> now.month! ],
 			[ 'Days', 31, 60 * 60 * 24, ( now: $mol_time_moment )=> now.day! ],
@@ -9,17 +9,17 @@ namespace $ {
 			[ 'Minutes', 60, 60, ( now: $mol_time_moment )=> now.minute! ],
 			[ 'Seconds', 60, 1, ( now: $mol_time_moment )=> Math.floor( now.second! ) ],
 		] as const
-
+		
 		@ $mol_mem_key
 		series_val( key: string, next?: readonly number[] ): readonly number[] | null {
 			return next ?? null
 		}
-
+		
 		@ $mol_mem_key
 		Series( key: string ) {
 			return $giper_baza_stat_series.make({ val: next => this.series_val( key, next ) })
 		}
-
+		
 		_last_instant = 0
 		tick_instant( val: number ) {
 			this.tick_integral( this._last_instant += val )
@@ -28,11 +28,11 @@ namespace $ {
 		tick_integral( val: number ) {
 			
 			const now = new $mol_time_moment
-
+			
 			for( const [ key, count, , slot ] of $giper_baza_stat_ranges.levels ) {
 				this.Series( key ).tick( slot( now ), val, count )
 			}
-
+			
 		}
 		
 		@ $mol_mem
