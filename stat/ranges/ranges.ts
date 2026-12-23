@@ -29,6 +29,12 @@ namespace $ {
 			const second = Math.floor( now.valueOf() / 1000 )
 			if( second === this._last_second ) this._last_instant -= this._last_val
 
+			if( this._last_second !== null ) {
+				for( let skip = Math.max( this._last_second + 1, second - 60 ); skip < second; ++skip ) {
+					this.tick_integral( this._last_instant += this._last_val, new $mol_time_moment( skip * 1000 ) )
+				}
+			}
+
 			this._last_second = second
 			this._last_val = val
 

@@ -27,5 +27,19 @@ namespace $ {
 
 		},
 
+		'skipped second keeps instant value'() {
+
+			const ranges = $giper_baza_stat_ranges.make({})
+			const at = ( second: number )=> new $mol_time_moment({ year: 2026, month: 0, day: 0, hour: 0, minute: 0, second })
+
+			ranges.tick_instant( 200, at( 1 ) )
+			ranges.tick_instant( 200, at( 2 ) )
+			ranges.tick_instant( 200, at( 4 ) )
+			ranges.tick_instant( 200, at( 5 ) )
+
+			$mol_assert_equal( ranges.series().slice( 0, 3 ), [ 200, 200, 200 ] )
+
+		},
+
 	})
 }
