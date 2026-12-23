@@ -21,14 +21,22 @@ namespace $ {
 		}
 		
 		_last_instant = 0
-		tick_instant( val: number ) {
-			this.tick_integral( this._last_instant += val )
+		_last_second = null as null | number
+		_last_val = 0
+
+		tick_instant( val: number, now = new $mol_time_moment ) {
+
+			const second = Math.floor( now.valueOf() / 1000 )
+			if( second === this._last_second ) this._last_instant -= this._last_val
+
+			this._last_second = second
+			this._last_val = val
+
+			this.tick_integral( this._last_instant += val, now )
 		}
-		
-		tick_integral( val: number ) {
-			
-			const now = new $mol_time_moment
-			
+
+		tick_integral( val: number, now = new $mol_time_moment ) {
+
 			for( const [ key, count, , slot ] of $giper_baza_stat_ranges.levels ) {
 				this.Series( key ).tick( slot( now ), val, count )
 			}

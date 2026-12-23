@@ -62,9 +62,13 @@ namespace $ {
 		}
 		
 		@ $mol_mem
+		errors( next = 1 ) {
+			return next
+		}
+
+		@ $mol_mem
 		init() {
-			this.range( 'Errors' ).tick_instant( 1 ) // restarts as errors
-			let handler: $mol_report_handler_type = ()=> this.range( 'Errors' ).tick_instant( 1 )
+			let handler: $mol_report_handler_type = ()=> this.errors( this.errors() + 1 )
 			$mol_report_handler_all.add( handler )
 			return { destructor: ()=> $mol_report_handler_all.delete( handler ) }
 		}
@@ -101,6 +105,7 @@ namespace $ {
 				Cpu_system: Math.ceil( res.systemCPUTime / 1e4 ), // %
 				Fs_reads: res.fsRead,
 				Fs_writes: res.fsWrite,
+				Errors: this.errors(),
 			}
 			const instants = {
 				Mem_used: Math.ceil( ( res.maxRSS - res.sharedMemorySize ) / 1024 ), // MB
@@ -111,7 +116,6 @@ namespace $ {
 				Port_slaves: yard.slaves.size,
 				Land_alive: lands_alive.length,
 				Land_ghost: lands_alive.length - lands_persist.length,
-				Errors: 0,
 			}
 			
 			for( const [ name, val ] of Object.entries( integrals ) ) this.range( name ).tick_integral( val )

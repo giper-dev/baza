@@ -12,5 +12,20 @@ namespace $ {
 
 		},
 
+		'repeated instant tick within one second is not summed'() {
+
+			const ranges = $giper_baza_stat_ranges.make({})
+			const at = ( second: number )=> new $mol_time_moment({ year: 2026, month: 0, day: 0, hour: 0, minute: 0, second })
+
+			ranges.tick_instant( 200, at( 1 ) )
+			ranges.tick_instant( 200, at( 2 ) )
+			ranges.tick_instant( 200, at( 2 ) )
+			ranges.tick_instant( 200, at( 3 ) )
+			ranges.tick_instant( 200, at( 4 ) )
+
+			$mol_assert_equal( ranges.series().slice( 0, 2 ), [ 200, 200 ] )
+
+		},
+
 	})
 }
