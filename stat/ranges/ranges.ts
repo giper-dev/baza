@@ -1,30 +1,41 @@
 namespace $ {
 
-	export class $giper_baza_stat_ranges extends $giper_baza_dict.with({
-		Seconds: $giper_baza_stat_series,
-		Minutes: $giper_baza_stat_series,
-		Hours: $giper_baza_stat_series,
-		Days: $giper_baza_stat_series,
-		Months: $giper_baza_stat_series,
-		// Years: $giper_baza_stat_series,
-	}) {
+	export class $giper_baza_stat_ranges extends $mol_object {
 		
-		_last_instant = 0
-		tick_instant( val: number ) {
-			this.tick_integral( this._last_instant += val )
+		static levels: Record< string, { count: number, range: number, slot: ( now: $mol_time_moment )=> number } > = {
+			Months: { count: 12, range: 60 * 60 * 24 * 31, slot: now => now.month! },
+			Days: { count: 31, range: 60 * 60 * 24, slot: now => now.day! },
+			Hours: { count: 24, range: 60 * 60, slot: now => now.hour! },
+			Minutes: { count: 60, range: 60, slot: now => now.minute! },
+			Seconds: { count: 60, range: 1, slot: now => Math.floor( now.second! ) },
 		}
 		
-		tick_integral( val: number ) {
-			
-			let now = new $mol_time_moment
-			
-			this.Seconds( null )!.tick( Math.floor( now.second! ), val, 60 )
-			this.Minutes( null )!.tick( now.minute!, val, 60 )
-			this.Hours( null )!.tick( now.hour!, val, 24 )
-			this.Days( null )!.tick( now.day!, val, 31 )
-			this.Months( null )!.tick( now.month!, val, 12 )
-			// this.Years( null )!.tick( now.year!, val )
-			
+		@ $mol_mem_key
+		series_val( key: string, next?: readonly number[] ): readonly number[] | null {
+			return next ?? null
+		}
+		
+		@ $mol_mem_key
+		Series( key: string ) {
+			return $giper_baza_stat_series.make({ val: next => this.series_val( key, next ) })
+		}
+		
+		_last_instant = 0
+		_last_moment = null as null | $mol_time_moment
+
+		tick_instant( val: number, now = new $mol_time_moment ) {
+
+			const span = this._last_moment ? ( now.valueOf() - this._last_moment.valueOf() ) / 1000 : 1
+			this._last_moment = now
+
+			this.tick_integral( this._last_instant += val * span, now )
+		}
+
+		tick_integral( val: number, now = new $mol_time_moment ) {
+
+			const levels = $giper_baza_stat_ranges.levels
+			for( const key in levels ) this.Series( key ).tick( levels[ key ].slot( now ), val, levels[ key ].count )
+
 		}
 		
 		@ $mol_mem
@@ -64,13 +75,11 @@ namespace $ {
 				return series
 			}
 			
-			const months = pick( this.Days(), 12, 60 * 60 * 24 * 31 )
-			const days = pick( this.Days(), 31, 60 * 60 * 24 )
-			const hours = pick( this.Hours(), 24, 60 * 60 )
-			const minutes = pick( this.Minutes(), 60, 60 )
-			const seconds = pick( this.Seconds(), 60, 1 )
-			
-			return [ ... months, ... days, ... hours, ... minutes, ... seconds ].reverse()
+			const levels = $giper_baza_stat_ranges.levels
+			const series = [] as number[]
+			for( const key in levels ) series.push( ... pick( this.Series( key ), levels[ key ].count, levels[ key ].range ) )
+
+			return series.reverse()
 		}
 
 	}

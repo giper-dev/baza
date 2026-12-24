@@ -7,41 +7,31 @@ namespace $ {
 		Masters: $giper_baza_atom.of( $mol_schema_list( $mol_schema_string ) ),
 		Slaves: $giper_baza_atom.of( $mol_schema_list( $mol_schema_string ) ),
 		
-		/** User time in secs */
-		Cpu_user: $giper_baza_stat_ranges,
-		/** System time in secs */
-		Cpu_system: $giper_baza_stat_ranges,
-		
-		/** Memory in MB */
-		Mem_used: $giper_baza_stat_ranges,
-		/** Memory in MB */
-		Mem_free: $giper_baza_stat_ranges,
-		
-		/** FS used */
-		Fs_used: $giper_baza_stat_ranges,
-		/** FS free */
-		Fs_free: $giper_baza_stat_ranges,
-		
-		/** FS read count */
-		Fs_reads: $giper_baza_stat_ranges,
-		/** FS write count */
-		Fs_writes: $giper_baza_stat_ranges,
-		
-		/** Slave sockets count */
-		Port_slaves: $giper_baza_stat_ranges,
-		/** Masters sockets count */
-		Port_masters: $giper_baza_stat_ranges,
-		
-		/** Alive (in-memory) lands count */
-		Land_alive: $giper_baza_stat_ranges,
-		/** Ghost (non-persist) lands count */
-		Land_ghost: $giper_baza_stat_ranges,
-		
-		/** Unhandled errors */
-		Errors: $giper_baza_stat_ranges,
+		Series: $giper_baza_atom.of( $mol_schema_dict([ $mol_schema_string, $mol_schema_list( $mol_schema_float ) ]) ),
 		
 	}) {
 
+		@ $mol_mem
+		series( next?: Record< string, readonly number[] > ) {
+			return this.Series( next && null )?.val( next ) ?? {}
+		}
+		
+		@ $mol_mem
+		series_draft( next?: Record< string, readonly number[] > ) {
+			return next ?? this.series()
+		}
+		
+		@ $mol_mem_key
+		Ranges( name: string ) {
+			return $giper_baza_stat_ranges.make({
+				series_val: ( key: string, next?: readonly number[] )=> {
+					const id = `${ name }_${ key }`
+					if( next ) this.series_draft({ ... this.series_draft(), [ id ]: next })
+					return this.series_draft()[ id ] ?? null
+				},
+			})
+		}
+		
 		@ $mol_mem
 		freshness() {
 			
@@ -72,9 +62,13 @@ namespace $ {
 		}
 		
 		@ $mol_mem
+		errors( next = 1 ) {
+			return next
+		}
+
+		@ $mol_mem
 		init() {
-			this.Errors( null )!.tick_instant( 1 ) // restarts as errors
-			let handler: $mol_report_handler_type = ()=> this.Errors( null )!.tick_instant( 1 )
+			let handler: $mol_report_handler_type = ()=> this.errors( this.errors() + 1 )
 			$mol_report_handler_all.add( handler )
 			return { destructor: ()=> $mol_report_handler_all.delete( handler ) }
 		}
@@ -103,27 +97,31 @@ namespace $ {
 			this.slaves( [ ... yard.slaves ].map( port => port.address() + ' ' + port.origin() ) )
 			
 			const res = process.resourceUsage()
-			this.Cpu_user( null )!.tick_integral( Math.ceil( res.userCPUTime / 1e4 ) ) // %
-			this.Cpu_system( null )!.tick_integral( Math.ceil( res.systemCPUTime / 1e4 ) ) // %
-			this.Fs_reads( null )!.tick_integral( res.fsRead ) // pct
-			this.Fs_writes( null )!.tick_integral( res.fsWrite ) // pct
-			
-			this.Mem_used( null )!.tick_instant( Math.ceil( ( res.maxRSS - res.sharedMemorySize ) / 1024 ) ) // MB
-			this.Mem_free( null )!.tick_instant( Math.floor( $node.os.freemem() / 1024 / 1024 ) ) // MB
-			
-			this.Fs_used( null )!.tick_instant( Math.floor( $mol_storage.used() / 1024 / 1024 ) ) // MB
-			this.Fs_free( null )!.tick_instant( Math.floor( $mol_storage.free() / 1024 / 1024 ) ) // MB
-			
-			const masters = yard.masters()?.length ?? 0
-			this.Port_masters( null )!.tick_instant( masters ) // pct
-			this.Port_slaves( null )!.tick_instant( yard.slaves.size ) // pct
-			
 			const lands_alive = yard.lands_alive()
-			const lands_persist = yard.lands_alive().filter( land => land.persisted() )
-			this.Land_alive( null )!.tick_instant( lands_alive.length ) // pct
-			this.Land_ghost( null )!.tick_instant( lands_alive.length - lands_persist.length ) // pct
+			const lands_persist = lands_alive.filter( land => land.persisted() )
 			
-			this.Errors( null )!.tick_instant( 0 ) // pct
+			const integrals: Record< string, number > = {
+				Cpu_user: Math.ceil( res.userCPUTime / 1e4 ), // %
+				Cpu_system: Math.ceil( res.systemCPUTime / 1e4 ), // %
+				Fs_reads: res.fsRead,
+				Fs_writes: res.fsWrite,
+				Errors: this.errors(),
+			}
+			const instants: Record< string, number > = {
+				Mem_used: Math.ceil( ( res.maxRSS - res.sharedMemorySize ) / 1024 ), // MB
+				Mem_free: Math.floor( $node.os.freemem() / 1024 / 1024 ), // MB
+				Fs_used: Math.floor( $mol_storage.used() / 1024 / 1024 ), // MB
+				Fs_free: Math.floor( $mol_storage.free() / 1024 / 1024 ), // MB
+				Port_masters: yard.masters().length,
+				Port_slaves: yard.slaves.size,
+				Land_alive: lands_alive.length,
+				Land_ghost: lands_alive.length - lands_persist.length,
+			}
+			
+			for( const name in integrals ) this.Ranges( name ).tick_integral( integrals[ name ] )
+			for( const name in instants ) this.Ranges( name ).tick_instant( instants[ name ] )
+			
+			this.series( this.series_draft() )
 			
 		}
 		
