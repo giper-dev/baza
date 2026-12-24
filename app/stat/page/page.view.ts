@@ -34,9 +34,9 @@ namespace $.$$ {
 			
 		}
 		
-		@ $mol_mem_key
+	@ $mol_mem_key
 		series( name: string ) {
-			return this.stat()?.range( name ).series() ?? []
+			return this.stat()?.Ranges( name ).series() ?? []
 		}
 		
 	}

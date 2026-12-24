@@ -7,27 +7,27 @@ namespace $ {
 		Masters: $giper_baza_atom.of( $mol_schema_list( $mol_schema_string ) ),
 		Slaves: $giper_baza_atom.of( $mol_schema_list( $mol_schema_string ) ),
 		
-		Ranges: $giper_baza_atom.of( $mol_schema_dict([ $mol_schema_string, $mol_schema_list( $mol_schema_float ) ]) ),
+		Series: $giper_baza_atom.of( $mol_schema_dict([ $mol_schema_string, $mol_schema_list( $mol_schema_float ) ]) ),
 		
 	}) {
 
 		@ $mol_mem
-		ranges( next?: Record< string, readonly number[] > ) {
-			return this.Ranges( next && null )?.val( next ) ?? {}
+		series( next?: Record< string, readonly number[] > ) {
+			return this.Series( next && null )?.val( next ) ?? {}
 		}
 		
 		@ $mol_mem
-		ranges_draft( next?: Record< string, readonly number[] > ) {
-			return next ?? this.ranges()
+		series_draft( next?: Record< string, readonly number[] > ) {
+			return next ?? this.series()
 		}
 		
 		@ $mol_mem_key
-		range( name: string ) {
+		Ranges( name: string ) {
 			return $giper_baza_stat_ranges.make({
 				series_val: ( key: string, next?: readonly number[] )=> {
 					const id = `${ name }_${ key }`
-					if( next ) this.ranges_draft({ ... this.ranges_draft(), [ id ]: next })
-					return this.ranges_draft()[ id ] ?? null
+					if( next ) this.series_draft({ ... this.series_draft(), [ id ]: next })
+					return this.series_draft()[ id ] ?? null
 				},
 			})
 		}
@@ -100,14 +100,14 @@ namespace $ {
 			const lands_alive = yard.lands_alive()
 			const lands_persist = lands_alive.filter( land => land.persisted() )
 			
-			const integrals = {
+			const integrals: Record< string, number > = {
 				Cpu_user: Math.ceil( res.userCPUTime / 1e4 ), // %
 				Cpu_system: Math.ceil( res.systemCPUTime / 1e4 ), // %
 				Fs_reads: res.fsRead,
 				Fs_writes: res.fsWrite,
 				Errors: this.errors(),
 			}
-			const instants = {
+			const instants: Record< string, number > = {
 				Mem_used: Math.ceil( ( res.maxRSS - res.sharedMemorySize ) / 1024 ), // MB
 				Mem_free: Math.floor( $node.os.freemem() / 1024 / 1024 ), // MB
 				Fs_used: Math.floor( $mol_storage.used() / 1024 / 1024 ), // MB
@@ -118,10 +118,10 @@ namespace $ {
 				Land_ghost: lands_alive.length - lands_persist.length,
 			}
 			
-			for( const [ name, val ] of Object.entries( integrals ) ) this.range( name ).tick_integral( val )
-			for( const [ name, val ] of Object.entries( instants ) ) this.range( name ).tick_instant( val )
+			for( const name in integrals ) this.Ranges( name ).tick_integral( integrals[ name ] )
+			for( const name in instants ) this.Ranges( name ).tick_instant( instants[ name ] )
 			
-			this.ranges( this.ranges_draft() )
+			this.series( this.series_draft() )
 			
 		}
 		
