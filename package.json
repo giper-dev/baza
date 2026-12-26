@@ -1,6 +1,6 @@
 {
   "name": "giper_baza_app_run",
-  "version": "0.0.20261225143102",
+  "version": "0.0.20261226135748",
   "exports": {
     "node": {
       "import": "./node.mjs",
